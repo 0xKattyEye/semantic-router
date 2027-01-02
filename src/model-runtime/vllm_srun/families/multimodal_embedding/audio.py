@@ -291,10 +291,11 @@ def decode_wav(data: bytes) -> PCM:
                 "<HHIIHH", data, start
             )
             if code == _EXTENSIBLE:
+                if size < _EXTENSIBLE_MIN_BYTES:
+                    raise AudioError("unsupported extensible format")
                 extra, valid = struct.unpack_from("<HH", data, start + 16)
                 if (
-                    size < _EXTENSIBLE_MIN_BYTES
-                    or extra < _EXTENSIBLE_MIN_EXTRA
+                    extra < _EXTENSIBLE_MIN_EXTRA
                     or valid != bits
                     or data[start + 26 : start + 40] != _SUBFORMAT_TAIL
                 ):

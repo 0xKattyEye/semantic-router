@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import struct
 import wave
 from unittest.mock import patch
 
@@ -186,6 +187,36 @@ def test_mixed_hit_invalid_and_miss_keep_input_order(runtime_factory):
     assert len(entries[2]["embedding"]) == 768
     assert prepare.call_count == 2  # Invalid and missing inputs, not the hit.
     assert forward.call_count == 1
+    assert runtime.lookup("omni").health.state == "ready"
+
+
+def test_short_extensible_wav_is_item_level_invalid_input(runtime_factory):
+    body = b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 0xFFFE, 1, 16000, 32000, 2, 16)
+    malformed_wav = b"RIFF" + struct.pack("<I", len(body)) + body
+    malformed = {
+        "type": "input_audio",
+        "input_audio": {
+            "data": base64.b64encode(malformed_wav).decode(),
+            "format": "wav",
+        },
+    }
+    runtime = runtime_factory()
+
+    async def request():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(runtime)),
+            base_url="http://localhost",
+        ) as client:
+            return await client.post(
+                "/v1/embeddings",
+                json={"model": "omni", "input": [sound(), malformed]},
+            )
+
+    response = asyncio.run(request())
+    assert response.status_code == 200
+    entries = response.json()["data"]
+    assert "embedding" in entries[0]
+    assert entries[1]["error"] == "invalid_input"
     assert runtime.lookup("omni").health.state == "ready"
 
 

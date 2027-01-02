@@ -126,6 +126,33 @@ def test_float_wav_and_extensible_format():
         np.testing.assert_array_equal(pcm.samples, samples.T)
 
 
+@pytest.mark.parametrize("fmt_size", [16, 18, 34, 35, 36, 39])
+def test_truncated_extensible_fmt_is_an_audio_error(fmt_size: int):
+    fmt = struct.pack("<HHIIHH", 0xFFFE, 1, 16000, 32000, 2, 16)
+    if fmt_size > len(fmt):
+        fmt += bytes(fmt_size - len(fmt))
+    body = b"WAVEfmt " + struct.pack("<I", fmt_size) + fmt
+    wav = b"RIFF" + struct.pack("<I", len(body)) + body
+    with pytest.raises(audio.AudioError, match="extensible"):
+        audio.decode_wav(wav)
+
+
+def test_truncated_extensible_fmt_before_data_chunk_is_an_audio_error():
+    fmt = struct.pack("<HHIIHH", 0xFFFE, 1, 16000, 32000, 2, 16)
+    samples = bytes(8)
+    body = (
+        b"WAVEfmt "
+        + struct.pack("<I", len(fmt))
+        + fmt
+        + b"data"
+        + struct.pack("<I", len(samples))
+        + samples
+    )
+    wav = b"RIFF" + struct.pack("<I", len(body)) + body
+    with pytest.raises(audio.AudioError, match="extensible"):
+        audio.decode_wav(wav)
+
+
 @pytest.mark.parametrize(
     "mutate",
     [
