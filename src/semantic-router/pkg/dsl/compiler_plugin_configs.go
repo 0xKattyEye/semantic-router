@@ -59,9 +59,7 @@ var pluginConfigCompilers = map[string]pluginConfigCompiler{
 	"fast_response": func(c *Compiler, fields map[string]Value) (interface{}, bool) {
 		return compilePluginFields(c, "fast_response", fields)
 	},
-	"request_params": func(c *Compiler, fields map[string]Value) (interface{}, bool) {
-		return compilePluginFields(c, "request_params", fields)
-	},
+	"request_params": compileRequestParamsPluginConfig,
 	"tools": compileToolsPluginConfig,
 }
 
@@ -127,6 +125,23 @@ func compilePluginFields(c *Compiler, pluginType string, fields map[string]Value
 	}
 	if err != nil {
 		c.addError(Position{}, "invalid %s configuration: %v", pluginType, err)
+		return nil, false
+	}
+	return raw, true
+}
+
+func compileRequestParamsPluginConfig(c *Compiler, fields map[string]Value) (interface{}, bool) {
+	raw := fieldsToMap(fields)
+	payload, err := config.NewStructuredPayload(raw)
+	if err == nil {
+		var cfg config.RequestParamsPluginConfig
+		err = payload.DecodeIntoStrict(&cfg)
+		if err == nil && cfg.DefaultServiceTier != nil {
+			err = config.ValidateRequestParamsPluginConfig(&cfg)
+		}
+	}
+	if err != nil {
+		c.addError(Position{}, "invalid request_params configuration: %v", err)
 		return nil, false
 	}
 	return raw, true

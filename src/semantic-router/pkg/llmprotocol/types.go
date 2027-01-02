@@ -527,6 +527,13 @@ type Request struct {
 	// conversation. A backend projection sets it; no wire carries it. A Messages
 	// backend always gets them.
 	KeepMessageEfforts bool `json:",omitempty"`
+	// ServiceTier is the operator-configured provider processing tier. It is
+	// never decoded from client requests and never changes model output.
+	ServiceTier *string `json:",omitempty"`
+	// Priority is the operator-configured vLLM scheduling priority (int32; lower
+	// values are served earlier). It is never decoded from client requests and
+	// never changes model output.
+	Priority *int32 `json:",omitempty"`
 }
 
 // InputToolItem is a Responses additional_tools input item as sent, and where

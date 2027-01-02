@@ -308,6 +308,8 @@ func canonicalProviderModelFromRuntime(
 	providerModel.SealedReasoning = append([]string(nil), params.SealedReasoning...)
 	providerModel.MaxTools = params.MaxTools
 	providerModel.PromptCache = params.PromptCache
+	providerModel.ServiceTiers = append([]string(nil), params.ServiceTiers...)
+	providerModel.PriorityScheduling = params.PriorityScheduling
 	if params.Catalog == "" {
 		providerModel.ModelFacts = ModelFacts{
 			ParamSize:         params.ParamSize,
@@ -352,6 +354,7 @@ func cloneCanonicalProviderModel(model *CanonicalProviderModel) *CanonicalProvid
 	clone.Reasoning = cloneCanonicalReasoning(model.Reasoning)
 	clone.ExternalModelIDs = copyStringMap(model.ExternalModelIDs)
 	clone.UnsupportedCapabilities = append([]string(nil), model.UnsupportedCapabilities...)
+	clone.ServiceTiers = append([]string(nil), model.ServiceTiers...)
 	clone.BackendRefs = make([]CanonicalBackendRef, len(model.BackendRefs))
 	for index, backend := range model.BackendRefs {
 		clone.BackendRefs[index] = backend

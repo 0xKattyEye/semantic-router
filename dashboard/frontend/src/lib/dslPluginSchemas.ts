@@ -317,5 +317,21 @@ function getRequestParamsPluginFieldSchema(): FieldSchema[] {
       placeholder: '1',
       description: 'Maximum allowed value for n (number of completions)',
     },
+    {
+      key: 'default_service_tier',
+      label: 'Default Service Tier',
+      type: 'string',
+      placeholder: 'flex',
+      description:
+        'Provider service_tier sent only to models that declare it in providers.models[].service_tiers',
+    },
+    {
+      key: 'default_priority',
+      label: 'Default Priority',
+      type: 'number',
+      placeholder: '10',
+      description:
+        'vLLM int32 scheduling priority sent only to models that declare priority_scheduling: true',
+    },
   ]
 }

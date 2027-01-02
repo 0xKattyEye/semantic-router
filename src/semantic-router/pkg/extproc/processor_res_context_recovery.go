@@ -176,6 +176,8 @@ func (r *OpenAIRouter) executeContextRecoveryFollowup(
 	// retrieve tool so the follow-up hop cannot inject it again.
 	followupRequest.Tools = withoutContextRecoveryTools(followupRequest.Tools)
 	followupRequest.Stream = false
+	followupRequest.ServiceTier = nil
+	followupRequest.Priority = nil
 	followupRequest.Generation++
 	model := strings.TrimSpace(requestCtx.VSRSelectedModel)
 	if model == "" {

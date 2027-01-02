@@ -112,8 +112,10 @@ func (r *OpenAIRouter) prepareAlternateDispatch(
 		dispatch.restoreCaller(request)
 		r.trackVSRDecision(&view, ctx.VSRSelectedCategory, dispatch.decisionName, model, useReasoning)
 		r.applyDispatchReasoning(request, alternate, &view)
-		if _, policyErr := pluginruntime.ApplyRequestParams(request, r.dispatchRequestParams(&view)); policyErr != nil {
+		if paramsResult, policyErr := pluginruntime.ApplyRequestParams(request, r.dispatchRequestParams(&view)); policyErr != nil {
 			return dispatchCandidate{}, admission, policyErr
+		} else if paramsResult.Changed {
+			request.Generation++
 		}
 		alternate.compressionPending = dispatch.compressionPending
 		candidateRequest, candidateAdmission, candidateErr := r.prepareFinalCandidate(alternate, &view)

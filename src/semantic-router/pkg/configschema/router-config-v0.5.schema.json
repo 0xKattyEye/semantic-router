@@ -1027,6 +1027,15 @@
         "prompt_cache": {
           "$ref": "#/$defs/ModelPromptCache"
         },
+        "service_tiers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "priority_scheduling": {
+          "type": "boolean"
+        },
         "display_name": {
           "type": "string"
         },
@@ -6200,6 +6209,14 @@
         },
         "max_n": {
           "type": "integer"
+        },
+        "default_service_tier": {
+          "type": "string"
+        },
+        "default_priority": {
+          "type": "integer",
+          "maximum": 2147483647,
+          "minimum": -2147483648
         }
       },
       "additionalProperties": false,

@@ -18,7 +18,7 @@ func fill(t *testing.T, value reflect.Value, depth int) {
 		value.SetString("text")
 	case reflect.Bool:
 		value.SetBool(true)
-	case reflect.Int, reflect.Int64:
+	case reflect.Int, reflect.Int32, reflect.Int64:
 		value.SetInt(7)
 	case reflect.Uint8, reflect.Uint64:
 		value.SetUint(7)

@@ -467,6 +467,9 @@ func validateCanonicalProviderModelMetadata(model CanonicalProviderModel) error 
 	if err := validateModelPromptCache(model.Name, model.PromptCache); err != nil {
 		return err
 	}
+	if err := validateModelServiceTiers(model.Name, model.ServiceTiers); err != nil {
+		return err
+	}
 	if model.Tokenizer != "" {
 		if _, err := tokenizerspec.Parse(model.Tokenizer); err != nil {
 			return fmt.Errorf("providers.models[%s].tokenizer: %w", model.Name, err)

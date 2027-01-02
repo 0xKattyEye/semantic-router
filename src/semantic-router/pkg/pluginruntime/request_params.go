@@ -16,10 +16,12 @@ type RequestParamsResult struct {
 	DefaultedOutputTokens bool     `json:"defaulted_output_tokens"`
 	CappedOutputTokens    bool     `json:"capped_output_tokens"`
 	CappedCandidateCount  bool     `json:"capped_candidate_count"`
+	DefaultedServiceTier  bool     `json:"defaulted_service_tier,omitempty"`
+	DefaultedPriority     bool     `json:"defaulted_priority,omitempty"`
 }
 
 // ApplyRequestParams implements the dispatch ordering: remove explicitly
-// blocked parameters, then apply output defaults and caps.
+// blocked parameters, then apply output defaults, caps, and dispatch controls.
 func ApplyRequestParams(request *llmprotocol.Request, policy *config.RequestParamsPluginConfig) (RequestParamsResult, error) {
 	result := RequestParamsResult{}
 	if request == nil || policy == nil {
@@ -41,6 +43,10 @@ func ApplyRequestParams(request *llmprotocol.Request, policy *config.RequestPara
 	}
 	result.CappedOutputTokens = llmprotocol.CapOutputTokens(request, policy.MaxTokensLimit)
 	result.CappedCandidateCount = llmprotocol.CapCandidateCount(request, policy.MaxN)
-	result.Changed = len(result.Blocked) > 0 || result.DefaultedOutputTokens || result.CappedOutputTokens || result.CappedCandidateCount
+	result.DefaultedServiceTier = llmprotocol.DefaultServiceTier(request, policy.DefaultServiceTier)
+	result.DefaultedPriority = llmprotocol.DefaultPriority(request, policy.DefaultPriority)
+	result.Changed = len(result.Blocked) > 0 || result.DefaultedOutputTokens ||
+		result.CappedOutputTokens || result.CappedCandidateCount ||
+		result.DefaultedServiceTier || result.DefaultedPriority
 	return result, nil
 }

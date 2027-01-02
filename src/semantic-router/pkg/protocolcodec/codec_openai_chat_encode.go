@@ -65,8 +65,22 @@ func (OpenAIChatCodec) EncodeRequest(request llmprotocol.Request, envelope llmpr
 	if encodeErr := encodeChatRequestOptions(&wire, request); encodeErr != nil {
 		return nil, diagnostics, encodeErr
 	}
-	body, encodeErr := marshalWire(wire)
+	body, encodeErr := marshalWire(chatRequestEncodeWire{
+		chatRequestWire: wire,
+		ServiceTier:     request.ServiceTier,
+		Priority:        request.Priority,
+	})
 	return body, diagnostics, encodeErr
+}
+
+// chatRequestEncodeWire adds operator-configured dispatch controls on top of
+// chatRequestWire without declaring priority in chatRequestWire itself, so
+// declaredTopLevelMembers keeps capturing allow_request_extension_fields:
+// [priority] from clients.
+type chatRequestEncodeWire struct {
+	chatRequestWire
+	ServiceTier *string `json:"service_tier,omitempty"`
+	Priority    *int32  `json:"priority,omitempty"`
 }
 
 func chatRequestDiagnostics(request llmprotocol.Request, policy llmprotocol.Policy) (llmprotocol.Diagnostics, error) {

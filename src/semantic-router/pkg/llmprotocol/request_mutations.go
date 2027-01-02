@@ -12,6 +12,35 @@ func DefaultOutputTokens(request *Request, value *int) bool {
 	return true
 }
 
+// DefaultServiceTier supplies an operator-configured service_tier only when the
+// request does not already carry one or a service_tier request extension.
+func DefaultServiceTier(request *Request, value *string) bool {
+	if request == nil || request.ServiceTier != nil || value == nil || *value == "" {
+		return false
+	}
+	if _, exists := request.ExtensionFields["service_tier"]; exists {
+		return false
+	}
+	tier := *value
+	request.ServiceTier = &tier
+	return true
+}
+
+// DefaultPriority supplies an operator-configured vLLM scheduling priority only
+// when the request does not already carry Priority or a priority request
+// extension (so same-format extension merging never emits a duplicate key).
+func DefaultPriority(request *Request, value *int32) bool {
+	if request == nil || request.Priority != nil || value == nil {
+		return false
+	}
+	if _, exists := request.ExtensionFields["priority"]; exists {
+		return false
+	}
+	priority := *value
+	request.Priority = &priority
+	return true
+}
+
 // DefaultAutomaticOutput preserves caller limits and defers a missing bound
 // until the provider has rendered the complete model-specific input.
 func DefaultAutomaticOutput(request *Request) bool {
@@ -159,6 +188,14 @@ func BlockRequestField(request *Request, field string) (bool, error) {
 	case "store":
 		changed := request.Store != nil
 		request.Store = nil
+		return changed, nil
+	case "service_tier":
+		changed := request.ServiceTier != nil
+		request.ServiceTier = nil
+		return changed, nil
+	case "priority":
+		changed := request.Priority != nil
+		request.Priority = nil
 		return changed, nil
 	case "stream":
 		// The Router sends the backend the transport the client asked for and

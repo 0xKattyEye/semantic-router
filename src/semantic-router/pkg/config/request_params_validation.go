@@ -2,7 +2,10 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
+
+	"github.com/vllm-project/semantic-router/src/semantic-router/pkg/llmprotocol"
 )
 
 func ValidateRequestParamsPluginConfig(cfg *RequestParamsPluginConfig) error {
@@ -31,6 +34,26 @@ func ValidateRequestParamsPluginConfig(cfg *RequestParamsPluginConfig) error {
 	}
 	if cfg.MaxN != nil && *cfg.MaxN <= 0 {
 		return fmt.Errorf("max_n must be positive, got %d", *cfg.MaxN)
+	}
+	if cfg.DefaultServiceTier != nil {
+		if err := llmprotocol.ValidateServiceTier(*cfg.DefaultServiceTier); err != nil {
+			return fmt.Errorf("default_service_tier: %w", err)
+		}
+	}
+	return nil
+}
+
+func validateModelServiceTiers(modelName string, tiers []string) error {
+	for index, tier := range tiers {
+		if strings.TrimSpace(tier) != tier {
+			return fmt.Errorf("providers.models[%s].service_tiers: %q must not have leading or trailing whitespace", modelName, tier)
+		}
+		if err := llmprotocol.ValidateServiceTier(tier); err != nil {
+			return fmt.Errorf("providers.models[%s].service_tiers: %w", modelName, err)
+		}
+		if slices.Contains(tiers[:index], tier) {
+			return fmt.Errorf("providers.models[%s].service_tiers: duplicate tier %q", modelName, tier)
+		}
 	}
 	return nil
 }

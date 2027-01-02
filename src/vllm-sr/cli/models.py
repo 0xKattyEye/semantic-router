@@ -1234,6 +1234,18 @@ class RequestParamsPluginConfig(BaseModel):
     ] = None
     max_tokens_limit: Optional[int] = Field(default=None, ge=1)
     max_n: Optional[int] = Field(default=None, ge=1)
+    default_service_tier: Optional[str] = Field(
+        default=None,
+        description="Provider service_tier sent only to models that declare it "
+        "in providers.models[].service_tiers.",
+    )
+    default_priority: Optional[
+        Annotated[int, Field(ge=-2147483648, le=2147483647, strict=True)]
+    ] = Field(
+        default=None,
+        description="vLLM int32 scheduling priority sent only to models that "
+        "declare priority_scheduling: true.",
+    )
 
     @field_validator("blocked_params")
     @classmethod
@@ -1245,6 +1257,20 @@ class RequestParamsPluginConfig(BaseModel):
                 "the answer when the client asks for a stream"
             )
         return names
+
+    @field_validator("default_service_tier")
+    @classmethod
+    def validate_default_service_tier(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("default_service_tier must be a non-empty string")
+        if trimmed.lower() in ("auto", "default"):
+            raise ValueError(
+                f"default_service_tier must not be auto or default, got {value!r}"
+            )
+        return value
 
 
 ResponseGuardAction = Literal["block", "annotate", "none"]
@@ -3121,6 +3147,37 @@ class Model(ModelFacts):
         description="How the Router marks prompt-cache breakpoints in the "
         "requests it sends the model.",
     )
+    service_tiers: Optional[List[str]] = Field(
+        default=None,
+        description="Non-default service_tier values the model's backends "
+        "accept (for example flex or priority). The Router sends a request's "
+        "service_tier only to models that list it.",
+    )
+    priority_scheduling: Optional[bool] = Field(
+        default=None,
+        description="Declares that the model's vLLM backends run with "
+        "--scheduling-policy priority and accept the integer priority field.",
+    )
+
+    @field_validator("service_tiers")
+    @classmethod
+    def validate_service_tiers(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        if value is None:
+            return None
+        seen: set[str] = set()
+        for tier in value:
+            if not isinstance(tier, str) or not tier.strip() or tier.strip() != tier:
+                raise ValueError(
+                    f"service_tiers entries must be non-empty strings without surrounding whitespace, got {tier!r}"
+                )
+            if tier.lower() in ("auto", "default"):
+                raise ValueError(
+                    f"service_tiers must not include auto or default, got {tier!r}"
+                )
+            if tier in seen:
+                raise ValueError(f"duplicate service_tiers entry: {tier!r}")
+            seen.add(tier)
+        return value
 
     @field_validator("api_format")
     @classmethod

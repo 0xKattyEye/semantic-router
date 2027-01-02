@@ -64,6 +64,8 @@ func buildSemanticRequestIdentity(
 	}
 	normalized.Generation = 0
 	normalized.Trusted = llmprotocol.TrustedMetadata{}
+	normalized.ServiceTier = nil
+	normalized.Priority = nil
 
 	exactFingerprint, err := fingerprintJSON(normalized)
 	if err != nil {
@@ -101,6 +103,8 @@ func MarshalSemanticRequest(request llmprotocol.Request) ([]byte, error) {
 	}
 	normalized.Generation = 0
 	normalized.Trusted = llmprotocol.TrustedMetadata{}
+	normalized.ServiceTier = nil
+	normalized.Priority = nil
 	return json.Marshal(normalized)
 }
 

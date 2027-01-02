@@ -1,6 +1,7 @@
 package pluginruntime
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/vllm-project/semantic-router/src/semantic-router/pkg/config"
@@ -42,5 +43,45 @@ func TestRequestParamsBlocksPromptCacheKey(t *testing.T) {
 	}
 	if request.PromptCacheKey != "" || !result.Changed || len(result.Blocked) != 1 || result.Blocked[0] != "prompt_cache_key" {
 		t.Fatalf("request params did not block prompt_cache_key: request=%+v result=%+v", request, result)
+	}
+}
+
+func TestRequestParamsDefaultServiceTierAndPriority(t *testing.T) {
+	tier := "flex"
+	prio := int32(0)
+	request := &llmprotocol.Request{}
+	result, err := ApplyRequestParams(request, &config.RequestParamsPluginConfig{
+		DefaultServiceTier: &tier,
+		DefaultPriority:    &prio,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Changed || !result.DefaultedServiceTier || !result.DefaultedPriority {
+		t.Fatalf("expected defaulted service_tier and priority, got %+v", result)
+	}
+	if request.ServiceTier == nil || *request.ServiceTier != "flex" {
+		t.Fatalf("expected service_tier=flex, got %+v", request.ServiceTier)
+	}
+	if request.Priority == nil || *request.Priority != 0 {
+		t.Fatalf("expected priority=0, got %+v", request.Priority)
+	}
+}
+
+func TestRequestParamsDefaultPrioritySkipsAllowlistedExtension(t *testing.T) {
+	prio := int32(10)
+	request := &llmprotocol.Request{
+		ExtensionFields: map[string]json.RawMessage{
+			"priority": json.RawMessage(`5`),
+		},
+	}
+	result, err := ApplyRequestParams(request, &config.RequestParamsPluginConfig{
+		DefaultPriority: &prio,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Changed || result.DefaultedPriority || request.Priority != nil {
+		t.Fatalf("expected default_priority skipped when extension present, result=%+v priority=%v", result, request.Priority)
 	}
 }

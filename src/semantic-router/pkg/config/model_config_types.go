@@ -179,6 +179,12 @@ type ModelParams struct {
 	// PromptCache is how the Router marks prompt-cache breakpoints in the
 	// requests it sends the model.
 	PromptCache ModelPromptCache `yaml:"prompt_cache,omitempty"`
+	// ServiceTiers lists the non-default service_tier values the model's backends
+	// accept.
+	ServiceTiers []string `yaml:"service_tiers,omitempty"`
+	// PriorityScheduling declares that the model's vLLM backends run with
+	// --scheduling-policy priority.
+	PriorityScheduling bool `yaml:"priority_scheduling,omitempty"`
 	// HubRepo is the Hugging Face repo the model comes from: the
 	// open-weights source of its catalog card, else the id a self-hosted
 	// engine serves it under. Empty when it has neither.

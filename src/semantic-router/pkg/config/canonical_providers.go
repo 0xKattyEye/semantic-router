@@ -114,7 +114,17 @@ type CanonicalProviderModel struct {
 	// PromptCache is how the Router marks prompt-cache breakpoints in the
 	// requests it sends the model.
 	PromptCache ModelPromptCache `yaml:"prompt_cache,omitempty"`
-	ModelFacts  `yaml:",inline"`
+	// ServiceTiers lists the non-default service_tier values the model's backends
+	// accept (for example flex or priority). The Router sends a request's
+	// service_tier only to models that list it and drops it with a warning for
+	// other models.
+	ServiceTiers []string `yaml:"service_tiers,omitempty"`
+	// PriorityScheduling declares that the model's vLLM backends run with
+	// --scheduling-policy priority and accept the integer priority field. The
+	// Router sends a request's priority only to models that declare it and drops
+	// it with a warning for other models.
+	PriorityScheduling bool `yaml:"priority_scheduling,omitempty"`
+	ModelFacts         `yaml:",inline"`
 }
 
 // ModelFactFields are the keys of the facts a providers.models[] entry states.

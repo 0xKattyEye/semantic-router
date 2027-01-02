@@ -360,8 +360,15 @@ func (r *OpenAIRouter) applyDispatchRequestParams(
 	if ctx.VSRSelectedDecision != nil {
 		decisionName = ctx.VSRSelectedDecision.Name
 	}
+	params := r.dispatchRequestParams(ctx)
+	if params != nil && r.isLooperDispatch(ctx) && (params.DefaultServiceTier != nil || params.DefaultPriority != nil) {
+		cloned := *params
+		cloned.DefaultServiceTier = nil
+		cloned.DefaultPriority = nil
+		params = &cloned
+	}
 	return r.applySemanticRequestParams(
-		r.dispatchRequestParams(ctx), request,
+		params, request,
 		config.RoutingDecisionKey(ctx.Routing.RecipeName(), decisionName),
 	)
 }

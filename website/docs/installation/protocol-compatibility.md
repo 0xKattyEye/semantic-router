@@ -376,6 +376,14 @@ fails with `unsupported_<field>`, as do its other top-level fields the Router
 can't carry: `context_management`, `conversation`, `max_tool_calls`,
 `moderation`, `prompt` and `prompt_cache_options`.
 
+Operator-configured `request_params.default_service_tier` and
+`request_params.default_priority` are encoded on Chat Completions and Responses
+attempts only when the target model declares support via
+`providers.models[].service_tiers` or `providers.models[].priority_scheduling: true`.
+Attempts to models without matching declarations, Messages backends, shadow
+copies, and Looper calls do not carry these fields. See
+[Request Parameters](../tutorials/plugin/request-params.md#operator-configured-service_tier-and-vllm-priority).
+
 `prompt_cache_retention`, a prompt-cache retention hint (`in_memory` or
 `24h`), is carried like `prompt_cache_key` in both Chat Completions and
 Responses: OpenAI Chat and Responses backends receive it as sent, and an

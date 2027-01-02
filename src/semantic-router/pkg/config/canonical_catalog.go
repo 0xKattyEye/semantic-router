@@ -71,6 +71,8 @@ func applyEffectiveModelRegistry(
 			params.MaxTools = params.AuthoredModel.MaxTools
 			params.Tokenizer = params.AuthoredModel.Tokenizer
 			params.PromptCache = params.AuthoredModel.PromptCache
+			params.ServiceTiers = append([]string(nil), params.AuthoredModel.ServiceTiers...)
+			params.PriorityScheduling = params.AuthoredModel.PriorityScheduling
 		}
 		if model.BindingDefaults.Protocol != "" {
 			apiFormat, err := apiFormatForProtocol(model.BindingDefaults.Protocol)

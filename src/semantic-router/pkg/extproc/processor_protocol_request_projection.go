@@ -90,9 +90,41 @@ func (r *OpenAIRouter) projectRequestForBackendWithDiagnostics(
 	projected, messageExtraDiagnostics := r.projectMessageExtraContent(projected, model, target)
 	projected = r.projectToolCallIDs(ctx, projected, model)
 	projected = r.projectReasoningSigners(ctx, projected, model, target)
+	projected, dispatchControlDiagnostics := r.projectDispatchControls(ctx, projected, model, target, len(shadows) > 0)
 	return projected, slices.Concat(budgetDiagnostics, thinkingDiagnostics, changeDiagnostics, systemDiagnostics, signatureDiagnostics, reasoningDiagnostics, historyDiagnostics, verbosityDiagnostics,
 		metadataDiagnostics, samplingDiagnostics, toolChoiceDiagnostics, fileDiagnostics, imageDiagnostics, storeDiagnostics, capabilityDiagnostics, serverToolDiagnostics,
-		customToolDiagnostics, cacheDiagnostics, displayDiagnostics, bindingDiagnostics, otherDiagnostics, extraContentDiagnostics, messageExtraDiagnostics), err
+		customToolDiagnostics, cacheDiagnostics, displayDiagnostics, bindingDiagnostics, otherDiagnostics, extraContentDiagnostics, messageExtraDiagnostics, dispatchControlDiagnostics), err
+}
+
+func (r *OpenAIRouter) isLooperDispatch(ctx *RequestContext) bool {
+	return ctx != nil && (ctx.LooperRequest || ctx.LooperStreamingActive || ctx.Hop != nil ||
+		(r != nil && r.shouldUseLooper(ctx.VSRSelectedDecision)))
+}
+
+// projectDispatchControls keeps operator-configured service_tier and priority
+// only for non-shadow, non-Looper attempts targeting Chat Completions or
+// Responses models that declare support for them.
+func (r *OpenAIRouter) projectDispatchControls(
+	ctx *RequestContext,
+	request llmprotocol.Request,
+	model string,
+	target llmprotocol.WireFormat,
+	shadow bool,
+) (llmprotocol.Request, llmprotocol.Diagnostics) {
+	if request.ServiceTier == nil && request.Priority == nil {
+		return request, nil
+	}
+	if shadow || r.isLooperDispatch(ctx) {
+		return llmprotocol.ProjectDispatchControls(request, target, nil, false)
+	}
+	var serviceTiers []string
+	var priorityScheduling bool
+	if r != nil && r.Config != nil {
+		params := r.Config.ModelConfig[model]
+		serviceTiers = params.ServiceTiers
+		priorityScheduling = params.PriorityScheduling
+	}
+	return llmprotocol.ProjectDispatchControls(request, target, serviceTiers, priorityScheduling)
 }
 
 // projectConversationChanges sends the changes a Messages client made in the

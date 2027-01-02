@@ -66,3 +66,56 @@ the plugin has no `strip_unknown`: a configuration that still sets it fails at
 load with a one-line hint, and `vllm-sr config migrate` deletes it. See a
 complete example:
 [`config/fragments/plugin/request-params/budget-tier.yaml`](https://github.com/vllm-project/semantic-router/blob/main/config/fragments/plugin/request-params/budget-tier.yaml).
+
+## Operator-Configured `service_tier` and vLLM `priority`
+
+Decisions (or `global.plugins` on passthrough routes) can mark traffic with two
+operator-only dispatch controls:
+
+```yaml
+plugins:
+  - type: request_params
+    configuration:
+      default_service_tier: flex
+      default_priority: 10
+```
+
+- `default_service_tier`: a non-empty provider processing tier string other than
+  `auto` or `default` (each provider defines its own values, such as `flex` or
+  `priority`).
+- `default_priority`: a 32-bit signed integer (`int32`) scheduling priority for
+  vLLM backends running `--scheduling-policy priority` (lower values are served
+  earlier).
+
+Both fields are named after the wire parameters they set and are distinct from a
+decision's own routing `priority` and `tier` fields.
+
+Each attempt sends these fields **only** to Chat Completions or Responses models
+that opt in under `providers.models[]`:
+
+```yaml
+providers:
+  models:
+    - name: hosted-flex-model
+      service_tiers: [flex, priority]
+    - name: local-vllm-priority
+      priority_scheduling: true
+```
+
+- A model receives `service_tier` only when its `service_tiers` list includes
+  that value, and receives `priority` only when `priority_scheduling: true` is
+  set. Otherwise the Router removes the field for that attempt and reports the
+  omission in `x-vsr-warnings`.
+- Messages backends never receive either field, and shadow copies and Looper
+  internal calls never carry them.
+- `x-vsr-skip-processing` forwards the request body untouched.
+- Spend budgets, `x-vsr-cost`, and catalog pricing remain at standard catalog
+  rates unless the upstream response reports `usage.total_cost`.
+- A `flex` request that receives HTTP `429` falls back to the next candidate
+  only if `429` is configured in the router's retriable status codes; each
+  fallback attempt is filtered independently against that candidate's
+  declarations.
+- Client-sent `service_tier` and `priority` decoding is unchanged, and existing
+  `allow_request_extension_fields: [priority]` configurations continue to work
+  without duplicating `priority` in the upstream body.
+- Neither field alters semantic cache keys or cached request representations.

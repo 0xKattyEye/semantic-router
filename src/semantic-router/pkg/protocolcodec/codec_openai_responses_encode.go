@@ -67,8 +67,22 @@ func (OpenAIResponsesCodec) EncodeRequest(request llmprotocol.Request, envelope 
 	if err != nil {
 		return nil, diagnostics, err
 	}
-	body, err := marshalWire(wire)
+	body, err := marshalWire(responsesRequestEncodeWire{
+		responsesRequestWire: wire,
+		ServiceTier:          request.ServiceTier,
+		Priority:             request.Priority,
+	})
 	return body, diagnostics, err
+}
+
+// responsesRequestEncodeWire adds operator-configured dispatch controls without
+// declaring priority in responsesRequestWire itself, so
+// declaredTopLevelMembers keeps capturing allow_request_extension_fields:
+// [priority] from clients.
+type responsesRequestEncodeWire struct {
+	responsesRequestWire
+	ServiceTier *string `json:"service_tier,omitempty"`
+	Priority    *int32  `json:"priority,omitempty"`
 }
 
 func validateResponsesEncodableRequest(request llmprotocol.Request) error {

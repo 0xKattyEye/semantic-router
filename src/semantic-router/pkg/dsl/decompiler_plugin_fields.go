@@ -103,6 +103,12 @@ func pluginFieldsRequestParams(p *config.DecisionPlugin) map[string]Value {
 	if cfg.MaxN != nil {
 		fields["max_n"] = IntValue{V: *cfg.MaxN}
 	}
+	if cfg.DefaultServiceTier != nil {
+		fields["default_service_tier"] = StringValue{V: *cfg.DefaultServiceTier}
+	}
+	if cfg.DefaultPriority != nil {
+		fields["default_priority"] = IntValue{V: int(*cfg.DefaultPriority)}
+	}
 	return fields
 }
 

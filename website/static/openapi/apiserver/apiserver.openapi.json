@@ -39332,6 +39332,12 @@
                         },
                         "defaulted_output_tokens": {
                           "type": "boolean"
+                        },
+                        "defaulted_priority": {
+                          "type": "boolean"
+                        },
+                        "defaulted_service_tier": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -39637,6 +39643,14 @@
                           }
                         ],
                         "nullable": true
+                      },
+                      "default_priority": {
+                        "nullable": true,
+                        "type": "integer"
+                      },
+                      "default_service_tier": {
+                        "nullable": true,
+                        "type": "string"
                       },
                       "max_n": {
                         "nullable": true,
@@ -40374,6 +40388,12 @@
                           "type": "boolean"
                         },
                         "defaulted_output_tokens": {
+                          "type": "boolean"
+                        },
+                        "defaulted_priority": {
+                          "type": "boolean"
+                        },
+                        "defaulted_service_tier": {
                           "type": "boolean"
                         }
                       },

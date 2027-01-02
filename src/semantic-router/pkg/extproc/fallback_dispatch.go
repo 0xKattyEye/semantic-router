@@ -841,8 +841,10 @@ func (r *OpenAIRouter) prepareFallbackCandidate(
 	}
 	r.applyDispatchReasoning(reqCopy, dispatch, &said)
 	// What the client asked for is back, and with it what the route limits of that.
-	if _, paramsErr := pluginruntime.ApplyRequestParams(reqCopy, r.dispatchRequestParams(ctx)); paramsErr != nil {
+	if paramsResult, paramsErr := pluginruntime.ApplyRequestParams(reqCopy, r.dispatchRequestParams(ctx)); paramsErr != nil {
 		return nil, fallback.EvaluationResult{CanFallback: true}, paramsErr
+	} else if paramsResult.Changed {
+		reqCopy.Generation++
 	}
 
 	previous := ctx.projectionObservations

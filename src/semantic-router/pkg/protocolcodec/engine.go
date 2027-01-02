@@ -164,6 +164,8 @@ func (engine *Engine) EncodeRequest(format llmprotocol.WireFormat, request llmpr
 	projectionDiagnostics = appendDiagnostics(projectionDiagnostics, metadataDiagnostics, engine.policy.Limits.Diagnostics)
 	projected, samplingDiagnostics := llmprotocol.ProjectSamplingForFormat(projected, pair.buffered.Capabilities(), format)
 	projectionDiagnostics = appendDiagnostics(projectionDiagnostics, samplingDiagnostics, engine.policy.Limits.Diagnostics)
+	projected, dispatchControlDiagnostics := llmprotocol.ProjectUnsupportedDispatchControlsForFormat(projected, format)
+	projectionDiagnostics = appendDiagnostics(projectionDiagnostics, dispatchControlDiagnostics, engine.policy.Limits.Diagnostics)
 	projected, serverToolDiagnostics, err := llmprotocol.ProjectServerToolsForFormat(projected, format, engine.policy)
 	if err != nil {
 		return RequestResult{Request: projected, Envelope: envelope, Diagnostics: projectionDiagnostics}, err
@@ -259,6 +261,8 @@ func (engine *Engine) TranslateRequest(source, target llmprotocol.WireFormat, bo
 	request, projectionDiagnostics = llmprotocol.ProjectResponsesMetadataForMessages(request, target)
 	diagnostics = appendDiagnostics(diagnostics, projectionDiagnostics, engine.policy.Limits.Diagnostics)
 	request, projectionDiagnostics = llmprotocol.ProjectSamplingForFormat(request, targetPair.buffered.Capabilities(), target)
+	diagnostics = appendDiagnostics(diagnostics, projectionDiagnostics, engine.policy.Limits.Diagnostics)
+	request, projectionDiagnostics = llmprotocol.ProjectUnsupportedDispatchControlsForFormat(request, target)
 	diagnostics = appendDiagnostics(diagnostics, projectionDiagnostics, engine.policy.Limits.Diagnostics)
 	request, projectionDiagnostics, translateRequestErr = llmprotocol.ProjectServerToolsForFormat(request, target, engine.policy)
 	if translateRequestErr != nil {

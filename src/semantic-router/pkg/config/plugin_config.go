@@ -108,6 +108,12 @@ type RequestParamsPluginConfig struct {
 	MaxTokensLimit *int `json:"max_tokens_limit,omitempty" yaml:"max_tokens_limit,omitempty"`
 	// MaxN is the maximum allowed value for n (number of completions).
 	MaxN *int `json:"max_n,omitempty" yaml:"max_n,omitempty"`
+	// DefaultServiceTier sets the provider service_tier for models that declare
+	// it in providers.models[].service_tiers.
+	DefaultServiceTier *string `json:"default_service_tier,omitempty" yaml:"default_service_tier,omitempty"`
+	// DefaultPriority sets the vLLM scheduling priority (int32; lower values are
+	// served earlier) for models that declare priority_scheduling: true.
+	DefaultPriority *int32 `json:"default_priority,omitempty" yaml:"default_priority,omitempty" jsonschema:"minimum=-2147483648,maximum=2147483647"`
 }
 
 // How system_prompt applies its prompt: insert puts it before the first

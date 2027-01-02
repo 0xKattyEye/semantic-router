@@ -125,6 +125,12 @@ func emitRequestParamsPluginConfig(sb *strings.Builder, p *config.DecisionPlugin
 	if cfg.MaxN != nil {
 		fmt.Fprintf(sb, "    max_n: %d\n", *cfg.MaxN)
 	}
+	if cfg.DefaultServiceTier != nil {
+		fmt.Fprintf(sb, "    default_service_tier: %q\n", *cfg.DefaultServiceTier)
+	}
+	if cfg.DefaultPriority != nil {
+		fmt.Fprintf(sb, "    default_priority: %d\n", *cfg.DefaultPriority)
+	}
 }
 
 func emitHeaderMutationPluginConfig(sb *strings.Builder, p *config.DecisionPlugin) {
