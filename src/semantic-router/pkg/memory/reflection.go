@@ -182,7 +182,9 @@ func (g *ReflectionGate) applyRecencyDecay(memories []*RetrieveResult, now time.
 
 // dedup removes memories that are near-duplicates of a higher-scored memory.
 // Uses text-unit Jaccard as a proxy for cosine similarity, so it does not
-// need embeddings. Latin words stay one unit; each CJK character is its own.
+// need embeddings. Latin words stay one unit; each CJK character is its own,
+// and unary '+' or '-' signs directly before digits stay attached to the
+// number so facts that differ only by sign remain distinct.
 // The Jaccard bag ignores order, so the same numerals swapped across entities
 // score 1. A memory is dropped only when the overlap is high and those
 // numeric values stay bound to the same preceding text. A correction is never
@@ -258,7 +260,7 @@ func wordJaccard(a, b string) float32 {
 }
 
 func wordSet(s string) map[string]bool {
-	units := textUnits(s)
+	units := dedupTextUnits(s)
 	set := make(map[string]bool, len(units))
 	for _, unit := range units {
 		set[unit] = true
@@ -292,7 +294,7 @@ func numericBindingsDiffer(a, b string) bool {
 }
 
 func numericBindings(s string) []string {
-	units := textUnits(s)
+	units := dedupTextUnits(s)
 	bindings := make([]string, 0)
 	ctx := make([]string, 0)
 	for _, unit := range units {
@@ -308,6 +310,9 @@ func numericBindings(s string) []string {
 }
 
 func isNumericUnit(unit string) bool {
+	if len(unit) > 1 && (unit[0] == '+' || unit[0] == '-') {
+		unit = unit[1:]
+	}
 	r, size := utf8.DecodeRuneInString(unit)
 	if size == 0 {
 		return false
@@ -321,6 +326,39 @@ func isNumericUnit(unit string) bool {
 		}
 	}
 	return true
+}
+
+// dedupTextUnits splits text into lowercased comparison units while keeping
+// unary '+' and '-' signs directly preceding digits attached to the number
+// (for example "-20" or "UTC-8"). A sign immediately after a digit (such as
+// "10-20" or "2026-01-02") acts as a separator instead.
+func dedupTextUnits(s string) []string {
+	runes := []rune(strings.ToLower(s))
+	var units []string
+	var latin strings.Builder
+	flush := func() {
+		if latin.Len() == 0 {
+			return
+		}
+		units = append(units, latin.String())
+		latin.Reset()
+	}
+	for i, r := range runes {
+		switch {
+		case isCJK(r):
+			flush()
+			units = append(units, string(r))
+		case (r == '+' || r == '-') && i+1 < len(runes) && unicode.IsDigit(runes[i+1]) && (i == 0 || !unicode.IsDigit(runes[i-1])):
+			flush()
+			latin.WriteRune(r)
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			latin.WriteRune(r)
+		default:
+			flush()
+		}
+	}
+	flush()
+	return units
 }
 
 // textUnits splits text the same way multilingual signals do. Each Han,

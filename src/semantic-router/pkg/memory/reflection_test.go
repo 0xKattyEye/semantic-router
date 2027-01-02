@@ -304,3 +304,69 @@ func TestReflectionGate_CJKTokenBudget(t *testing.T) {
 		})
 	}
 }
+
+func TestReflectionGate_DedupKeepsChangedSign(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b string
+	}{
+		{
+			name: "timezone offset",
+			a:    "Maintenance window 09:00 UTC+8",
+			b:    "Maintenance window 09:00 UTC-8",
+		},
+		{
+			name: "negative vs unsigned temperature",
+			a:    "Keep samples at -20 C",
+			b:    "Keep samples at 20 C",
+		},
+		{
+			name: "positive vs negative temperature",
+			a:    "Keep samples at +20 C",
+			b:    "Keep samples at -20 C",
+		},
+		{
+			name: "swapped signed values",
+			a:    "Keep samples at -20 C and 20 C",
+			b:    "Keep samples at 20 C and -20 C",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, threshold := range []float32{0.90, 0.50} {
+				g := NewReflectionGate(config.MemoryReflectionConfig{DedupThreshold: threshold}, nil)
+				require.NotNil(t, g)
+
+				now := time.Now()
+				distinct := g.Filter([]*RetrieveResult{
+					{Memory: &Memory{ID: "first", Content: tc.a, CreatedAt: now}, Score: 0.95},
+					{Memory: &Memory{ID: "second", Content: tc.b, CreatedAt: now}, Score: 0.90},
+				})
+				require.Len(t, distinct, 2, "opposite signs must survive dedup (threshold=%.2f)", threshold)
+				assert.Equal(t, "first", distinct[0].Memory.ID)
+				assert.Equal(t, "second", distinct[1].Memory.ID)
+			}
+
+			// Identical signed facts must still collapse.
+			for _, text := range []string{tc.a, tc.b} {
+				g := NewReflectionGate(config.MemoryReflectionConfig{}, nil)
+				require.NotNil(t, g)
+				now := time.Now()
+				identical := g.Filter([]*RetrieveResult{
+					{Memory: &Memory{ID: "keep", Content: text, CreatedAt: now}, Score: 0.95},
+					{Memory: &Memory{ID: "drop", Content: text, CreatedAt: now}, Score: 0.90},
+				})
+				require.Len(t, identical, 1)
+				assert.Equal(t, "keep", identical[0].Memory.ID)
+			}
+		})
+	}
+}
+
+func TestDedupTextUnits_DigitHyphenRemainsSeparator(t *testing.T) {
+	assert.Equal(t, []string{"range", "10", "20"}, dedupTextUnits("Range 10-20"))
+	assert.Equal(t, []string{"2026", "01", "02"}, dedupTextUnits("2026-01-02"))
+	assert.Equal(t, []string{"maintenance", "window", "09", "00", "utc", "+8"}, dedupTextUnits("Maintenance window 09:00 UTC+8"))
+	assert.Equal(t, []string{"maintenance", "window", "09", "00", "utc", "-8"}, dedupTextUnits("Maintenance window 09:00 UTC-8"))
+	assert.Equal(t, []string{"keep", "samples", "at", "-20", "c"}, dedupTextUnits("Keep samples at -20 C"))
+}
